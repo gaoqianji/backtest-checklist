@@ -313,6 +313,12 @@ __CARDS__
     <li>上面 10 条里某条没看懂 —— 说清是哪条、你卡在哪</li>
     <li>发现这份清单有错 —— 欢迎直接指出，我更想被证明是错的</li>
   </ul>
+
+  <p style="margin:20px 0 0;font-size:15px">
+    <a href="./service.html" style="color:var(--accent);text-decoration:none">
+      我能帮你做什么（回测诊断 / 需求梳理 / 数据清洗）→
+    </a>
+  </p>
 </section>
 
 <div class="quote">
