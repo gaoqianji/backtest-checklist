@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-把「回测自查清单16条」做成单页 HTML。
+把「回测自查清单17条」做成单页 HTML。
 - 无外部依赖（不加载 CDN，断网也能看）
 - 手机端可读
 - 可打印
@@ -181,7 +181,7 @@ def build():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>你的回测可能从一开始就是错的 · 16 个问题</title>
+<title>你的回测可能从一开始就是错的 · 17 个问题</title>
 <style>
 :root{
   --bg:#0f1115; --card:#171a21; --fg:#e6e8ee; --dim:#9aa3b2;
@@ -271,13 +271,13 @@ footer p{margin:0 0 12px}
   <p>我写了一套 A 股量化回测系统，425 个 Python 文件，8 万行代码，带基准断言——改一行代码，核心指标对不上就报错。</p>
   <p>我用它查了自己的策略，结论是：<b>8 段区间里 4 段亏损，收益几乎全部来自其中两段。</b></p>
   <p>那份回测报告里写着年化 33.5%。<b>但我知道它只在特定行情下成立。</b></p>
-  <p>下面这 16 个问题，是我踩过的坑。你可以拿它查自己的策略，也可以拿它查别人卖给你的策略。</p>
+  <p>下面这 17 个问题，是我踩过的坑。你可以拿它查自己的策略，也可以拿它查别人卖给你的策略。</p>
   <p style="color:var(--dim)">不用看源码，问对问题就够了。</p>
 </div>
 
 <div style="margin:32px 0;padding:24px;background:linear-gradient(135deg,#16202a,#1a2430);border:1px solid #2a3a48;border-radius:12px;text-align:center">
   <p style="margin:0 0 6px;font-size:17px;font-weight:700">不想一条条对？让计算器帮你查</p>
-  <p style="margin:0 0 16px;font-size:14px;color:var(--dim)">填 5 个数字，自动跑完这 16 门，输出三个能对外说的数字</p>
+  <p style="margin:0 0 16px;font-size:14px;color:var(--dim)">填 5 个数字，自动跑完这 17 门，输出三个能对外说的数字</p>
   <a href="calc.html" style="display:inline-block;padding:13px 30px;background:#5eead4;color:#0f1115;text-decoration:none;border-radius:8px;font-weight:700;font-size:15px">打开回测审计计算器 →</a>
   <p style="margin:14px 0 0;font-size:12px;color:#6b7280">纯本地计算，数据不上传</p>
 </div>
