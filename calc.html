@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回测审计计算器 · 10 门自查</title>
+<style>
+:root{
+  --bg:#0f1115; --card:#171a21; --fg:#e6e8ee; --dim:#9aa3b2;
+  --line:#262b36; --accent:#5eead4; --pos:#4ade80; --neg:#f87171; --warn:#fbbf24;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px 80px}
+header{padding:56px 0 32px;border-bottom:1px solid var(--line)}
+h1{font-size:28px;line-height:1.35;margin:0 0 14px;letter-spacing:-.02em}
+@media(max-width:520px){h1{font-size:22px}}
+.sub{color:var(--dim);font-size:15px;margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:14px;color:var(--dim);margin-bottom:6px}
+label b{color:var(--fg);font-weight:600}
+input{width:100%;padding:11px 13px;background:var(--card);border:1px solid var(--line);
+  border-radius:8px;color:var(--fg);font-size:15px;font-family:inherit}
+input:focus{outline:none;border-color:var(--accent)}
+.hint{font-size:12px;color:#6b7280;margin-top:5px;line-height:1.5}
+.full{grid-column:1/-1}
+button{width:100%;padding:15px;background:var(--accent);color:#0f1115;border:none;
+  border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;
+  margin-top:8px}
+button:hover{opacity:.9}
+button:active{transform:scale(.995)}
+button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);
+  font-weight:400;font-size:14px;padding:11px;margin-top:10px}
+#out{margin-top:34px}
+.report{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:24px;margin-bottom:18px}
+.report h2{font-size:17px;margin:0 0 14px;color:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;
+  border-bottom:1px solid #1e222b;font-size:15px}
+.row:last-child{border-bottom:none}
+.row .k{color:var(--dim);flex:none}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.good{color:var(--pos)} .bad{color:var(--neg)} .warn{color:var(--warn)}
+.note{font-size:14px;color:var(--dim);margin-top:12px;padding-top:12px;
+  border-top:1px dashed var(--line);line-height:1.65}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:5px;
+  margin-left:8px;vertical-align:middle}
+.tag.pass{background:rgba(74,222,128,.15);color:var(--pos)}
+.tag.fail{background:rgba(248,113,113,.15);color:var(--neg)}
+.tag.na{background:rgba(154,163,178,.15);color:var(--dim)}
+.gate{padding:14px 0;border-bottom:1px solid #1e222b}
+.gate:last-child{border-bottom:none}
+.gate .gh{display:flex;justify-content:space-between;align-items:center;
+  gap:10px;margin-bottom:6px}
+.gate .gt{font-weight:600;font-size:15px}
+.gate .gd{font-size:14px;color:var(--dim);line-height:1.6}
+.cta{margin-top:30px;padding:22px;background:linear-gradient(135deg,#16202a,#1a2430);
+  border:1px solid #2a3a48;border-radius:12px;text-align:center}
+.cta p{margin:0 0 14px;font-size:15px;color:#cfd5e0}
+.cta a{display:inline-block;padding:12px 26px;background:var(--accent);color:#0f1115;
+  text-decoration:none;border-radius:8px;font-weight:700;font-size:15px}
+footer{margin-top:50px;padding-top:24px;border-top:1px solid var(--line);
+  font-size:13px;color:#6b7280;line-height:1.8}
+footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>回测审计计算器</h1>
+  <p class="sub">填 5 个数字，逐条查 10 个致命陷阱。不用注册，不上传数据，纯本地计算。</p>
+</header>
+
+<div class="grid">
+  <div>
+    <label>年化收益 <b>%</b></label>
+    <input id="annual" type="number" step="0.01" placeholder="43.17">
+  </div>
+  <div>
+    <label>最大回撤 <b>%</b>（填负数）</label>
+    <input id="mdd" type="number" step="0.01" placeholder="-46.3">
+  </div>
+  <div>
+    <label>夏普比率</label>
+    <input id="sharpe" type="number" step="0.01" placeholder="1.17">
+    <div class="hint">没有的话留空，用日收益算：mean/std × √250</div>
+  </div>
+  <div>
+    <label>每年交易笔数</label>
+    <input id="trades" type="number" step="1" placeholder="34">
+    <div class="hint">买入+卖出各算一笔</div>
+  </div>
+  <div>
+    <label>一共试过多少个版本 <b>（重要）</b></label>
+    <input id="tests" type="number" step="1" placeholder="20">
+    <div class="hint">参数、标的、起始日，所有调过的次数。诚实填，这一项最能击穿结论</div>
+  </div>
+  <div>
+    <label>持有期 H（交易日）</label>
+    <input id="hold" type="number" step="1" placeholder="13">
+    <div class="hint">你的信号间隔。用于第 1 门 t 值校正</div>
+  </div>
+  <div class="full">
+    <label>多个起点的年化 <b>%</b>（逗号分隔）</label>
+    <input id="phases" type="text" placeholder="45.7,43.2,41.2,38.9,36.7,34.5,33.5,32.1,30.8,29.4,27.6,26.3,25.3">
+    <div class="hint">同一策略，起始日各差 1 个交易日，跑 10-20 次。这一项查出「锚点运气」</div>
+  </div>
+  <div class="full">
+    <label>逐年收益 <b>%</b>（格式 年份:数值，逗号分隔）</label>
+    <input id="yearly" type="text" placeholder="2022:67.6,2023:53.8,2024:0,2025:142.1,2026:-6.6">
+    <div class="hint">第 3 门。如果某一年贡献了一半收益，那不是策略有效，是那一年运气好</div>
+  </div>
+  <div class="full">
+    <button onclick="run()">开始审计</button>
+    <button class="ghost" onclick="fillDemo()">填入一个真实案例看看</button>
+  </div>
+</div>
+
+<div id="out"></div>
+
+<footer>
+  计算逻辑与开源脚本 <code>audit.py</code> 一致，全部在浏览器本地运行，你的数据不会离开这台设备。<br>
+  方法综合自 6 个公开来源：卫大仑《如何进行科学回测》、科大金工《量化策略回测避坑指南》、
+  量化鸭《怎么防止策略失效》、ApexQuant《回测里的"赚钱"有多少是假的》、
+  May_T《回测里的数字有多少是运气》、McLean &amp; Pontiff (2016)。
+</footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = id => { const v = $(id).value.trim(); return v === '' ? null : parseFloat(v); };
+const fmt = (x, d=2) => (x>=0?'+':'') + x.toFixed(d);
+
+// 双尾 p 值（正态近似，Abramowitz-Stegun erf）
+function erf(x){
+  const s = x<0?-1:1; x = Math.abs(x);
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,
+        a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const t = 1/(1+p*x);
+  const y = 1-((((a5*t+a4)*t+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+const pTwo = t => 1 - erf(Math.abs(t)/Math.SQRT2);
+const emax = n => n<2 ? 0 : Math.sqrt(2*Math.log(n));
+
+function run(){
+  const annual = num('annual');
+  const out = $('out');
+  if (annual === null){
+    out.innerHTML = '<div class="report"><p class="bad">至少填「年化收益」，否则没法开始。</p></div>';
+    return;
+  }
+  const mdd = num('mdd'), sharpe = num('sharpe');
+  const trades = num('trades'), tests = num('tests') || 1, hold = num('hold');
+  const phasesRaw = $('phases').value.trim();
+  const yearlyRaw = $('yearly').value.trim();
+
+  let phases = phasesRaw ? phasesRaw.split(',').map(s=>parseFloat(s)).filter(x=>!isNaN(x)) : null;
+  if (phases && phases.length < 2) phases = null;
+
+  let yearly = null;
+  if (yearlyRaw){
+    yearly = [];
+    yearlyRaw.split(',').forEach(part=>{
+      const i = part.indexOf(':');
+      if (i > 0){
+        const y = part.slice(0,i).trim(), r = parseFloat(part.slice(i+1));
+        if (!isNaN(r)) yearly.push([y, r]);
+      }
+    });
+    if (yearly.length < 2) yearly = null;
+  }
+
+  let html = '';
+
+  // ---------- 第 1 门 ----------
+  html += gate(1, 't 值校正', (()=>{
+    if (!hold) return ['na','没给持有期 H'];
+    const f = Math.sqrt(hold);
+    return ['pass', `持有期 H=${hold} → 连续起点时 t 虚高 ${f.toFixed(1)} 倍。把你报的 t 除以 ${f.toFixed(1)} 才是真实值（配对检验不用除）`];
+  })());
+
+  // ---------- 第 2 门 ----------
+  html += gate(2, '锚点稳定性', (()=>{
+    if (!phases) return ['na','没给多个起点。请用起始日各差 1 日的 10-20 个起点各跑一遍'];
+    const ps = [...phases].sort((a,b)=>b-a);
+    const n = ps.length;
+    const med = n%2 ? ps[(n-1)/2] : (ps[n/2-1]+ps[n/2])/2;
+    const mean = ps.reduce((a,b)=>a+b,0)/n;
+    const sd = Math.sqrt(ps.reduce((a,b)=>a+(b-mean)**2,0)/(n-1));
+    const mx = ps[0], mn = ps[n-1];
+    const z = sd ? (mx-mean)/sd : 0;
+    const exp = emax(n);
+    let verdict = z > exp+0.3
+      ? `超出噪声范围（${z.toFixed(2)}σ &gt; 期望 ${exp.toFixed(2)}σ）—— 可能在挑樱桃`
+      : `在噪声范围内（${z.toFixed(2)}σ ≤ 期望 ${exp.toFixed(2)}σ）—— 分布连续，没挑樱桃`;
+    let s = `N=${n}　中位数 <b>${med.toFixed(2)}%</b>　均值 ${mean.toFixed(2)}%　标准差 ${sd.toFixed(2)}pp<br>`
+          + `最小 ${mn.toFixed(2)}%　最大 ${mx.toFixed(2)}%　极差 ${(mx-mn).toFixed(2)}pp<br><br>`
+          + `最大值距均值 ${z.toFixed(2)}σ，N=${n} 时理论期望最大值 ${exp.toFixed(2)}σ<br>${verdict}`;
+    if (Math.abs(annual-med) > 1)
+      s += `<br><br><b class="warn">你报的 ${annual.toFixed(2)}% 与中位数 ${med.toFixed(2)}% 差 ${(annual-med).toFixed(2)}pp → 对外该报中位数</b>`;
+    window.__med = med;
+    return [Math.abs(annual-med)>1 ? 'fail':'pass', s];
+  })());
+
+  // ---------- 第 3 门 ----------
+  html += gate(3, '逐年依赖（最致命的一门）', (()=>{
+    if (!yearly) return ['na','没给逐年数据。这一门必须查，通常是击穿结论的那一刀'];
+    const ys = [...yearly].sort((a,b)=>a[0]<b[0]?-1:1);
+    let best = ys[0], worst = ys[0];
+    ys.forEach(([y,r])=>{ if(r>best[1]) best=[y,r]; if(r<worst[1]) worst=[y,r]; });
+    let tbl = '<table style="width:100%;border-collapse:collapse;margin:8px 0">';
+    ys.forEach(([y,r])=>{
+      const mark = (y===best[0]&&best[1]>0) ? ' ← 最好' : (y===worst[0] ? ' ← 最差' : '');
+      const cls = r>0 ? 'good' : 'bad';
+      tbl += `<tr><td style="padding:3px 0">${y}</td><td style="text-align:right" class="${cls}">${fmt(r,2)}%</td><td style="color:#6b7280;font-size:13px">${mark}</td></tr>`;
+    });
+    tbl += '</table>';
+    let g2 = 1; ys.forEach(([y,r])=>{ if(y!==best[0]) g2 *= (1+r/100); });
+    const yrs = ys.length-1;
+    const ann2 = yrs>0 && g2>0 ? (Math.pow(g2,1/yrs)-1)*100 : null;
+    const neg = ys.filter(([y,r])=>r<0).length;
+    let s = tbl;
+    if (ann2 !== null){
+      s += `剔除最好年份（${best[0]}，${fmt(best[1])}%）后重算：<b class="big">${ann2.toFixed(2)}%</b>/年`;
+      const diff = annual - ann2;
+      if (diff > 5) s += `<br><b class="bad">单年依赖严重，差 ${diff.toFixed(1)}pp。这个 ${ann2.toFixed(2)}% 才是能对外说的数字。</b>`;
+      else s += `<br>逐年较均匀（差 ${diff.toFixed(1)}pp）`;
+      window.__ann2 = ann2;
+    }
+    s += `<br>负收益年份：${neg}/${ys.length}`;
+    return [ (ann2!==null && annual-ann2>5) ? 'fail':'pass', s ];
+  })());
+
+  // ---------- 第 4 门 ----------
+  html += gate(4, '多重检验校正', (()=>{
+    let s = `你试了 <b>${tests}</b> 个方向。校正公式：adjusted_p = min(1, original_p × ${tests})<br><br>`;
+    s += '<table style="width:100%;border-collapse:collapse">';
+    s += '<tr style="color:#6b7280;font-size:13px"><td>t 值</td><td style="text-align:right">原始 p</td><td style="text-align:right">校正 p</td><td style="text-align:right">判定</td></tr>';
+    [1.96,2.58,3.29,3.96,4.5].forEach(t=>{
+      const p = pTwo(t), pa = Math.min(1, p*tests);
+      const ok = pa < 0.05;
+      s += `<tr><td>${t.toFixed(2)}</td><td style="text-align:right">${p.toExponential(1)}</td><td style="text-align:right">${pa.toExponential(1)}</td><td style="text-align:right" class="${ok?'good':'bad'}">${ok?'显著':'不显著'}</td></tr>`;
+    });
+    s += '</table>';
+    const need = 0.05/tests;
+    s += `<br>要通过 ${tests} 次检验，原始 p 需 &lt; ${need.toExponential(1)}（即 |t| 约 &gt; ${tests<=20?'3.5':'4.0'}）`;
+    return ['pass', s];
+  })());
+
+  // ---------- 第 5 门 ----------
+  html += gate(5, '幸存者偏差', ['na',
+    '需确认两件事：<br>① 数据里有没有已退市股票（A股 5 年退市约 200-400 只，占 5-8%）<br>② <b>退市那一刻按什么价计价</b> —— 如果是冻结在成本价，收益被高估了'
+  ]);
+
+  // ---------- 第 6 门 ----------
+  html += gate(6, '前视偏差', ['na',
+    '查三件事：<br>① 信号用 T 日收盘，成交用 T+1 开盘（对）<br>② 财务数据用公告日 NOTICE_DATE，不是报告期（对）<br>③ 市值/PE 用当日快照，不是今天回溯（对）'
+  ]);
+
+  // ---------- 第 7 门 ----------
+  html += gate(7, '摩擦成本', (()=>{
+    if (!trades) return ['na','没给交易笔数'];
+    const oneWay = 0.0020;
+    let s = `${trades} 笔/年（买+卖各算一笔），单笔成本约 0.20%（佣金 0.025 + 滑点 0.15，卖出另加印花 0.05）<br><br>`;
+    s += '<b>注意：每笔只占 1/N 仓位，不能按满仓算！</b><br>';
+    s += '<table style="width:100%;border-collapse:collapse;margin-top:6px">';
+    [['满仓',1],['2 仓位',0.5],['3 仓位',1/3],['4 仓位',0.25]].forEach(([lbl,f])=>{
+      s += `<tr><td>假设 ${lbl}</td><td style="text-align:right">${trades} × 0.20% × ${f.toFixed(2)} = <b>${(trades*oneWay*f*100).toFixed(2)}%</b>/年</td></tr>`;
+    });
+    s += '</table><br>按你实际的仓位分散度选一行。常见错误是按满仓算，高估 N 倍。';
+    return ['pass', s];
+  })());
+
+  // ---------- 第 8 门 ----------
+  html += gate(8, '新规则是否重复', ['na',
+    '问自己：策略现在什么时候卖出？<br>· 排名掉出前 N 名才卖 → <b>这已经是移动止损</b>，加固定止盈是重复<br>· 信号反转才卖 → 同上<br>· 固定持有 K 天 → 这时候加止盈才有意义<br><br><b>证据：如果测了 4-6 个止盈阈值全部不显著，几乎肯定是重复了。</b>'
+  ]);
+
+  // ---------- 第 9 门 ----------
+  html += gate(9, '衰减（McLean & Pontiff 2016）', ['pass',
+    `样本内 → 样本外：× 0.74　　样本内 → 发表后：× 0.42<br>你的 ${annual.toFixed(2)}% → 样本外 <b>${(annual*0.74).toFixed(2)}%</b> → 发表后 <b>${(annual*0.42).toFixed(2)}%</b><br><span style="color:#6b7280">（美股 97 个因子的研究，A股未必适用，但方向对）</span>`
+  ]);
+
+  // ---------- 第 10 门 ----------
+  html += gate(10, '卖你东西的人，是不是在过拟合', ['na',
+    '只在你要买别人的策略/基金/指数时用。<br>看编制规则里有没有一堆「恰好」的整数：股利支付率 &gt;10%？剔除后 50%？12 个季度？50 只股票？<br><b>普通人没法判断这些参数是不是为了迎合历史而定的 —— 所以参数越少越安全。</b><br><br>还要查容量：股息率加权的指数有硬天花板，市值加权几乎无限。'
+  ]);
+
+  // ---------- 三个数字 ----------
+  const med = window.__med !== undefined ? window.__med : annual;
+  const ann2 = window.__ann2 !== undefined ? window.__ann2 : null;
+  html += '<div class="report"><h2>三个能对外说的数字</h2>';
+  html += `<div class="row"><span class="k">1. 中位数年化</span><span class="v big ${phases?'good':''}">${phases?med.toFixed(2)+'%':'—'}</span></div>`;
+  if (!phases) html += '<div class="note" style="border:none;padding-top:0;margin-top:0">没给多个起点，算不出来。这通常意味着你只报了一个最好看的结果。</div>';
+  html += `<div class="row"><span class="k">2. 剔除最好年份后</span><span class="v big ${ann2!==null?'warn':''}">${ann2!==null?ann2.toFixed(2)+'%':'—'}</span></div>`;
+  if (ann2===null) html += '<div class="note" style="border:none;padding-top:0;margin-top:0">没给逐年数据。这一项最容易被忽略，但它常常是最难看的那个数。</div>';
+  html += `<div class="row"><span class="k">3. 按最严衰减</span><span class="v big">${(med*0.42).toFixed(2)}%</span></div>`;
+  if (ann2 !== null && med - ann2 > 3)
+    html += `<div class="note">第 1 和第 2 项差 <b class="bad">${(med-ann2).toFixed(2)}pp</b> —— 这就是你被「好年份」骗了多少。</div>`;
+  html += '</div>';
+
+  // ---------- 回本压力 ----------
+  if (mdd !== null && mdd < 0){
+    const need = (1/(1+mdd/100)-1)*100;
+    html += `<div class="report"><h2>回撤的另一面</h2>
+      <div class="row"><span class="k">最大回撤</span><span class="v bad">${mdd.toFixed(2)}%</span></div>
+      <div class="row"><span class="k">需要涨多少才回本</span><span class="v big warn">${need.toFixed(1)}%</span></div>
+      <div class="note">很多人只盯回撤数字，没算回本需要多少涨幅。−50% 要涨 100% 才回本。</div>
+    </div>`;
+  }
+
+  // ---------- 夏普判断 ----------
+  if (sharpe !== null){
+    let verdict, cls;
+    if (sharpe < 0.5){ verdict = '不值得做'; cls='bad'; }
+    else if (sharpe < 1.0){ verdict = '勉强，扣成本后可能为负'; cls='warn'; }
+    else if (sharpe < 1.5){ verdict = '正常水平（多数散户策略在这）'; cls=''; }
+    else if (sharpe < 2.0){ verdict = '不错，但要确认不是回测误差'; cls='good'; }
+    else { verdict = '可疑 —— 纯随机回测 11200 次也能出 2.06'; cls='bad'; }
+    html += `<div class="report"><h2>夏普比率 ${sharpe.toFixed(2)}</h2>
+      <p class="${cls}" style="margin:0;font-size:16px">${verdict}</p>
+      <div class="note">纯随机股价回测 11200 次，最好的一次夏普是 2.06。夏普 2.1 的回测，样本外可能只有 0.7。</div>
+    </div>`;
+  }
+
+  // ---------- CTA ----------
+  html += `<div class="cta">
+    <p>这是自动算的。真正难的是判断「哪一门该先修」——<br>那需要看你的具体策略结构。</p>
+    <a href="https://skillpay.alipay.com/public/backtest-audit" target="_blank" rel="noopener">看完整审计 Skill（¥9.9 买断）</a>
+  </div>`;
+
+  out.innerHTML = html;
+  out.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function gate(n, title, [tag, detail]){
+  const label = {pass:'通过', fail:'有问题', na:'需自查'}[tag];
+  return `<div class="report"><div class="gate">
+    <div class="gh"><span class="gt">${n}. ${title}</span><span class="tag ${tag}">${label}</span></div>
+    <div class="gd">${detail}</div>
+  </div></div>`;
+}
+
+function fillDemo(){
+  $('annual').value = 43.17;
+  $('mdd').value = -46.3;
+  $('sharpe').value = 1.17;
+  $('trades').value = 34;
+  $('tests').value = 20;
+  $('hold').value = 13;
+  $('phases').value = '45.7,43.2,41.2,38.9,36.7,34.5,33.5,32.1,30.8,29.4,27.6,26.3,25.3';
+  $('yearly').value = '2022:67.6,2023:53.8,2024:0,2025:142.1,2026:-6.6';
+  run();
+}
+</script>
+</body>
+</html>
