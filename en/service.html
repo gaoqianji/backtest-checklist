@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backtest Diagnosis — What I Can Do For You</title>
+<meta name="description" content="Paid backtest diagnosis, strategy specification writing, and data cleaning. No performance promises, no managed accounts.">
+<link rel="canonical" href="https://gaoqianji.github.io/backtest-checklist/en/service.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav">
+  <a href="./">Checklist</a>
+  <a href="calc.html">Calculator</a>
+  <a href="pricing.html">Pricing</a>
+  <a href="service.html">Hire me</a>
+  <a href="../">中文</a>
+</nav>
+
+<header>
+  <h1>Backtest Diagnosis<br><span style="color:var(--dim);font-size:.72em">what I can do for you</span></h1>
+  <p class="sub">Read <a href="./">the 17 questions</a> first. If you still have doubts after checking them yourself, read this page.</p>
+</header>
+
+<section>
+  <h2>What I will not do</h2>
+  <table>
+    <tbody>
+      <tr><td style="color:var(--neg)">✗</td><td>Promise returns. Anyone who guarantees an annualized figure is lying.</td></tr>
+      <tr><td style="color:var(--neg)">✗</td><td>Trade your account. I never touch your brokerage or your funds.</td></tr>
+      <tr><td style="color:var(--neg)">✗</td><td>Sell a strategy. Mine lost money live. Selling it would be fraud.</td></tr>
+      <tr><td style="color:var(--neg)">✗</td><td>Guarantee that a fix makes it profitable. I can only tell you where the problem probably is.</td></tr>
+    </tbody>
+  </table>
+  <p style="color:var(--dim);font-size:14.5px">
+    Plenty of people bring me a beautiful equity curve looking for capital. I do the opposite —
+    <b style="color:var(--fg)">I find where that curve is lying to you.</b>
+  </p>
+</section>
+
+<section>
+  <h2>Three things I do</h2>
+
+  <div class="card">
+    <span style="float:right;font-weight:600">$120 – $280</span>
+    <h3>① Backtest diagnosis</h3>
+    <p class="note" style="margin-top:0">2–3 days · one written diagnosis</p>
+    <ul>
+      <li>Every one of <a href="./">the 17 gates</a> run against your numbers</li>
+      <li>Told plainly which ones fail, why, and what to change</li>
+      <li><b>I only need your daily return series — not your source code</b></li>
+      <li>First engagement can be free in exchange for a case study and a testimonial</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <span style="float:right;font-weight:600">$280 – $700</span>
+    <h3>② Strategy specification writing</h3>
+    <p class="note" style="margin-top:0">5–10 days · a spec a developer can build from without asking questions</p>
+    <ul>
+      <li>Turn the trading idea in your head into an unambiguous specification</li>
+      <li>Entry, exit, sizing, risk — each written with parameters and edge cases</li>
+      <li>Includes acceptance criteria and delivery terms, so you don't argue with the developer later</li>
+      <li>No code, no backtest, no performance promises</li>
+    </ul>
+    <p class="note">This work lists around $1,500 in the market (I have seen a real posting at 10,500 CNY for 10 days). I price low to build a case history.</p>
+  </div>
+
+  <div class="card">
+    <span style="float:right;font-weight:600">quoted per project</span>
+    <h3>③ Data cleaning / scripting</h3>
+    <p class="note" style="margin-top:0">Python · pandas · scraping · automation</p>
+    <ul>
+      <li>Adjusted-price reconstruction, suspension handling, broken panel repair</li>
+      <li>Data collection, scheduled jobs, automated report generation</li>
+      <li>Excel automation, batch file processing</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Why me</h2>
+  <table>
+    <thead><tr><th>Item</th><th>Number</th></tr></thead>
+    <tbody>
+      <tr><td>Self-built A-share backtesting system</td><td>425 Python files</td></tr>
+      <tr><td>Lines of code</td><td>83,000</td></tr>
+      <tr><td>Data processed</td><td>5,374 tickers · 2020–2026</td></tr>
+      <tr><td>Strategy analysis reports written</td><td>100+</td></tr>
+      <tr><td>Statistical tests run</td><td>paired t / bootstrap / placebo control</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Run through these gates, my own strategy came out: <b>4 of 8 windows losing, control group at the 64.5th percentile, placebo test at 94%</b>.
+  </p>
+  <p><b>I did not sell it.</b></p>
+</section>
+
+<div class="quote" style="border-left:3px solid var(--warn);border-radius:0 8px 8px 0;background:#1e1a14">
+  <b style="margin-top:0">The cost, stated up front:</b><br>
+  A diagnosis tells you where the problem is. Whether it can be fixed depends on whether your strategy has any room to fix. I have seen plenty that came back as "this approach does not work" — <b>in those cases I say so, rather than inventing a billable fix.</b>
+</div>
+
+<section class="cta">
+  <h2>How to start</h2>
+  <p class="small">No ceremony. Just describe your situation clearly.</p>
+  <div style="background:#0b0d11;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:0 0 18px">
+    <span style="color:var(--dim);font-size:13px">Email　</span>
+    <a href="mailto:1452259093@qq.com" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px">1452259093@qq.com</a>
+  </div>
+  <ul style="text-align:left;color:#cfd5e0;font-size:15px;margin:0;padding-left:20px">
+    <li>Want a diagnosis → send your daily return series (one number per line, e.g. <code>0.0123</code>) plus one benchmark</li>
+    <li>Want a spec written → describe the rules in your head, the messier the better. Cleaning it up is my job</li>
+    <li>Just a question → ask directly, no preamble needed</li>
+  </ul>
+</section>
+
+<div class="quote">
+  A backtest can only prove history didn't lie to you. It cannot prove the future will pay.
+  <b>Anyone promising a guaranteed annual return is lying.</b>
+</div>
+
+<footer>
+  <p>
+    <a href="./">Checklist</a> ·
+    <a href="calc.html">Calculator</a> ·
+    <a href="pricing.html">Pricing</a> ·
+    <a href="privacy.html">Privacy</a> ·
+    <a href="terms.html">Terms</a> ·
+    <a href="refund.html">Refunds</a>
+  </p>
+</footer>
+
+</div>
+</body>
+</html>

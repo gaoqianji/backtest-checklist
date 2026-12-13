@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>你的回测可能从一开始就是错的 · 17 个问题</title>
+<title>你的回测可能从一开始就是错的 · 10 个问题，17 门自查</title>
 <style>
 :root{
   --bg:#0f1115; --card:#171a21; --fg:#e6e8ee; --dim:#9aa3b2;
@@ -87,14 +87,15 @@ footer p{margin:0 0 12px}
 <header>
   <h1>你的回测可能从一开始就是错的<br>10 个问题，问一遍就知道</h1>
   <p class="sub">A 股 5374 只股票 · 2020–2026 真实数据 · 所有数字可复现</p>
+  <p class="sub" style="margin-top:10px"><a href="./en/" style="color:var(--accent);text-decoration:none">English version →</a></p>
 </header>
 
 <div class="intro">
   <p>我写了一套 A 股量化回测系统，425 个 Python 文件，8 万行代码，带基准断言——改一行代码，核心指标对不上就报错。</p>
   <p>我用它查了自己的策略，结论是：<b>8 段区间里 4 段亏损，收益几乎全部来自其中两段。</b></p>
   <p>那份回测报告里写着年化 33.5%。<b>但我知道它只在特定行情下成立。</b></p>
-  <p>下面这 17 个问题，是我踩过的坑。你可以拿它查自己的策略，也可以拿它查别人卖给你的策略。</p>
-  <p style="color:var(--dim)">不用看源码，问对问题就够了。</p>
+  <p>下面这 10 个问题，是我踩过的坑。你可以拿它查自己的策略，也可以拿它查别人卖给你的策略。</p>
+  <p style="color:var(--dim)">不用看源码，问对问题就够了。计算器里是完整的 17 门。</p>
 </div>
 
 <div style="margin:32px 0;padding:24px;background:linear-gradient(135deg,#16202a,#1a2430);border:1px solid #2a3a48;border-radius:12px;text-align:center">
@@ -281,6 +282,7 @@ H=20 → t 虚高 4.5 倍</code></pre>
   <p><b style="color:var(--fg)">结果是：8 段里 4 段亏损，对照组 64.5 分位，安慰剂检验 94%。</b></p>
   <p><b style="color:var(--fg)">我没把它拿去卖。</b></p>
   <p>这份清单你可以随便用。如果查完有具体问题，可以找我聊。</p>
+  <p style="margin-top:14px"><a href="./en/" style="color:var(--accent);text-decoration:none">English version →</a></p>
 </footer>
 
 <section class="contact" id="contact">

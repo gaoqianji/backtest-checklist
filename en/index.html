@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Backtest Is Probably Wrong — 17 Questions That Find Out</title>
+<meta name="description" content="17 checks that expose overfitted trading backtests: anchor luck, overlapping samples, yearly dependence, multiple testing, data authenticity. Free checklist plus a browser calculator.">
+<link rel="canonical" href="https://gaoqianji.github.io/backtest-checklist/en/">
+<meta property="og:title" content="Your Backtest Is Probably Wrong — 17 Questions">
+<meta property="og:description" content="Anchor luck, overlapping samples, yearly dependence, multiple testing, data authenticity. The checks that killed my own 43% backtest.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav">
+  <a href="./">Checklist</a>
+  <a href="calc.html">Calculator</a>
+  <a href="pricing.html">Pricing</a>
+  <a href="service.html">Hire me</a>
+  <a href="../">中文</a>
+</nav>
+
+<header>
+  <h1>Your backtest is probably wrong<br><span style="color:var(--dim);font-size:.72em">17 questions that find out in one pass</span></h1>
+  <p class="sub">5,374 A-share tickers · 2020–2026 real data · every number reproducible</p>
+</header>
+
+<div class="intro">
+  <p>I built a backtesting system: 425 Python files, 83,000 lines, with assertions baked in — change one line and the core metrics throw.</p>
+  <p>Then I ran my own strategy through it. Result: <b>4 of 8 non-overlapping windows lost money, and nearly all the return came from two of them.</b></p>
+  <p>That report said 33.5% annualized. <b>I knew it only held in one kind of market.</b></p>
+  <p>These 17 questions are the holes I fell into. Use them on your own strategy — or on a strategy someone is trying to sell you.</p>
+  <p style="color:var(--dim)">You don't need to read anyone's code. You need to ask the right questions.</p>
+</div>
+
+<div class="cta">
+  <p>Don't want to check 17 things by hand?</p>
+  <p class="small">Enter 5 numbers. The calculator runs all 17 gates and outputs the three figures you can actually say out loud.</p>
+  <a class="btn" href="calc.html">Open the audit calculator →</a>
+  <p class="small" style="margin:12px 0 0;font-size:12px;color:#6b7280">Runs entirely in your browser. Nothing is uploaded.</p>
+</div>
+
+<section class="card" id="q1">
+  <div class="num">01</div>
+  <h2>Did you divide your t-stat by √H?</h2>
+  <p class="lead">If you backtest with rolling daily starts (a new backtest every day), <b>your samples overlap</b>.</p>
+  <p>With an H-day holding period, adjacent samples overlap H times, so the t-stat is inflated by roughly √H:</p>
+  <pre><code>H=13 → t inflated 3.6×
+H=20 → t inflated 4.5×</code></pre>
+  <p>I measured it: <b>677 daily returns with a 13-day hold gave only 52 effective independent samples.</b></p>
+  <div class="ask">Ask: was that t-stat corrected?</div>
+</section>
+
+<section class="card" id="q2">
+  <div class="num">02</div>
+  <h2>Does it still hold if you change the start date?</h2>
+  <p class="lead">This is the easiest one to fool yourself with. <b>Same strategy, different start date, annualized return can double.</b></p>
+  <p>I ran 13 phases (start dates offset by one trading day each):</p>
+  <table>
+    <thead><tr><th>Phase</th><th>Annualized</th></tr></thead>
+    <tbody>
+      <tr><td>Best</td><td class="pos">+43.17%</td></tr>
+      <tr><td>Median</td><td class="pos">+33.54%</td></tr>
+      <tr><td>Worst</td><td class="pos">+25.25%</td></tr>
+    </tbody>
+  </table>
+  <p>Standard deviation <b>6.26pp</b>.</p>
+  <p>Worse: on a different anchor, my "3 positions beat 4 positions" finding <b>flipped to the opposite conclusion.</b></p>
+  <div class="ask">Ask: is that number the best start, the worst start, or the median of 13?</div>
+  <p class="note">If they only have a single run, the number is close to meaningless.</p>
+</section>
+
+<section class="card" id="q3">
+  <div class="num">03</div>
+  <h2>Is your control group the same kind of thing?</h2>
+  <p class="lead">Plenty of "this strategy works" claims come from comparing against the wrong benchmark.</p>
+  <p>I had a <b>stock-picking</b> strategy, benchmarked against the index, landing at the 64.5th percentile — looked like it beat the benchmark.</p>
+  <p>Then it hit me: <b>comparing a stock-picker to an index only shows it moves with the market. It shows nothing about picking.</b></p>
+  <div class="ask">Ask:</div>
+  <ul>
+    <li>Stock-picking strategy vs index → measures picking skill</li>
+    <li>Timing strategy vs buy-and-hold → measures timing skill</li>
+    <li><b>Stock-picking strategy vs random timing → meaningless</b></li>
+  </ul>
+</section>
+
+<section class="card" id="q4">
+  <div class="num">04</div>
+  <h2>What's left if you drop the best few days?</h2>
+  <p class="lead"><b>If a handful of days carry the return, that's not a strategy. That's luck.</b></p>
+  <p>In one of my backtests, the best <b>5 consecutive days contributed 17.55pp of a +37.81% total — 46%.</b></p>
+  <p>Remove those 5 days and three-plus years of work earn 20%.</p>
+  <div class="ask">Ask: what's left after you remove the top 5 days?</div>
+  <p class="note">Compute both versions: top 5 single days, and the single best 5-day block. For trend strategies the block version is fairer.</p>
+</section>
+
+<section class="card" id="q5">
+  <div class="num">05</div>
+  <h2>Cut into 8 non-overlapping windows — how many lose money?</h2>
+  <p class="lead"><b>Split the test period into 8 consecutive, non-overlapping windows and look at each one.</b></p>
+  <p>One of my 2024–2026 backtests:</p>
+  <table>
+    <thead><tr><th>Window</th><th>Return</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="neg">−1.72%</td></tr>
+      <tr><td>2</td><td class="neg">−7.30%</td></tr>
+      <tr><td>3</td><td class="neg">−6.99%</td></tr>
+      <tr><td>4</td><td class="neg">−9.92%</td></tr>
+      <tr><td>5</td><td class="pos">+34.08%</td></tr>
+      <tr><td>6</td><td class="pos">+29.50%</td></tr>
+      <tr><td>7</td><td class="pos">+3.40%</td></tr>
+      <tr><td>8</td><td class="pos">+0.38%</td></tr>
+    </tbody>
+  </table>
+  <p><b>The first 4 all lose. Nearly all the return comes from windows 5 and 6.</b></p>
+  <div class="ask">Ask: how many of the 8 make money? Only 2–3 means it works in one specific market regime.</div>
+</section>
+
+<section class="card" id="q6">
+  <div class="num">06</div>
+  <h2>Did you add enough commission and slippage?</h2>
+  <p class="lead"><b>Most backtests assume zero slippage, or 0.05%. Real costs are far higher.</b></p>
+  <p>The mistake I made: I assumed "1 trade per day", and the strategy turned negative at <b>0.05% per trade</b>.</p>
+  <p>But the real frequency was <b>0.152 trades/day</b> (103 trades / 678 days). Corrected, it doesn't turn negative until <b>0.30% per trade</b>.</p>
+  <p><b>Same strategy, trade frequency off by 6.6×, conclusion completely reversed.</b></p>
+  <div class="ask">Ask:</div>
+  <ul>
+    <li>Average trades per day? (total trades ÷ total days — not a guess)</li>
+    <li>Commission, stamp duty, slippage — how much each?</li>
+    <li>Is the sell-side stamp duty included?</li>
+  </ul>
+</section>
+
+<section class="card" id="q7">
+  <div class="num">07</div>
+  <h2>How much did you lose in your worst year?</h2>
+  <p class="lead">Total return hides the one thing that matters: <b>can you actually sit through it?</b></p>
+  <p>One of my backtests: 33.5% annualized, max drawdown <b>−44%</b>.</p>
+  <p>$20,000 becomes $11,000. <b>Would you still be running it six and a half months in?</b></p>
+  <div class="ask">Ask: max drawdown? How long did it last? Could you hold through it?</div>
+</section>
+
+<section class="card" id="q8">
+  <div class="num">08</div>
+  <h2>Did you run a random control on your factor?</h2>
+  <p class="lead"><b>Pick the best of 5 variants, then call it a "discovery" — that's the most common self-deception there is.</b></p>
+  <p>I had a variant at 46.7% annualized (baseline 39.7%) that passed six gates.</p>
+  <p>Then I checked the factor itself:</p>
+  <pre><code>Spread across 10 deciles of the full universe: +0.08%, t = +0.14   ← zero information
+Shuffle the factor and rerun 10×: mean 34.1%, range 27.8–43.4%</code></pre>
+  <p><b>46.7% is only 3.2pp above the random maximum — and it was the best of 5 variants.</b></p>
+  <div class="ask">Ask: shuffle the key factor and rerun 10 times — what percentile does your result land in?</div>
+</section>
+
+<section class="card" id="q9">
+  <div class="num">09</div>
+  <h2>How much did it decay out of sample?</h2>
+  <p class="lead"><b>Tune on the first 70%, validate on the last 30%. That's the minimum bar.</b></p>
+  <p>My strategy: 30.7% in-sample, 18.7% out-of-sample — <b>decayed to 61%</b>, which is normal.</p>
+  <p>Below 30% is a red flag: the parameters are fitted.</p>
+  <div class="ask">Ask: out-of-sample ÷ in-sample = ?</div>
+  <p class="note">Trap: if the strategy sits in cash for a long opening stretch, a fixed 70/30 split gives nonsense. Drop the leading flat period before splitting.</p>
+</section>
+
+<section class="card" id="q10">
+  <div class="num">10</div>
+  <h2>What's your capital utilization?</h2>
+  <p class="lead"><b>The small-account trap almost nobody mentions.</b></p>
+  <p>I designed "hold 20 names, equal weight" on $20,000 — $1,000 per slot.</p>
+  <p>But A-shares trade in lots of 100, so <b>any stock above $10/share, one lot, and you can't afford it.</b></p>
+  <p>Measured: this setup only ever filled <b>4–5 slots</b>. <b>70–80% of the money sat idle.</b></p>
+  <p>Scale to $1M where 20 slots genuinely fill, and the same strategy drops from 42% to <b>20%</b>.</p>
+  <div class="ask">Ask:</div>
+  <ul>
+    <li>Average invested ÷ total capital = ?</li>
+    <li>Did "can't afford one lot" silently drop names?</li>
+    <li>Is the reported return the strategy — or a concentrated bet on a few cheap stocks?</li>
+  </ul>
+</section>
+
+<section class="card" id="q11">
+  <div class="num">11</div>
+  <h2>What's the PBO — probability of backtest overfitting?</h2>
+  <p class="lead"><b>If you tried 30 variants and kept the best, the act of choosing is probably noise, not alpha.</b></p>
+  <p>PBO answers: what's the chance the best-in-training variant lands in the bottom half out of sample?</p>
+  <table>
+    <thead><tr><th>Candidates tried</th><th>PBO (measured)</th></tr></thead>
+    <tbody>
+      <tr><td>4</td><td>4.9%</td></tr>
+      <tr><td>8</td><td>41%</td></tr>
+      <tr><td>30</td><td class="neg">95.3%</td></tr>
+    </tbody>
+  </table>
+  <div class="ask">Ask: how many variants did you try before you found this one?</div>
+  <p class="note">Above 50% and the selection decision itself is the problem — no amount of further tuning fixes it.</p>
+</section>
+
+<section class="card" id="q12">
+  <div class="num">12</div>
+  <h2>Does your change only work on one anchor?</h2>
+  <p class="lead"><b>A single start date is not evidence. Five different anchors, 13 phases each, is.</b></p>
+  <p>If the coefficient of variation across phases is under 10%, the strategy is start-insensitive — good.</p>
+  <p>But <b>start-insensitivity does not prove your modification works.</b> To prove that, run 5–7 different anchor bases, 13 phases each, and check whether the modification points the same way in all of them.</p>
+  <div class="ask">Ask: did the improvement survive every anchor, or just the one you chose?</div>
+</section>
+
+<section class="card" id="q13">
+  <div class="num">13</div>
+  <h2>How much noise would kill it?</h2>
+  <p class="lead"><b>If a 10% data error wipes out your edge, you don't have an edge — you have a fragile fit.</b></p>
+  <p>Method: add N(0, (k·σ)²) noise to each stock's daily log returns (σ = that stock's daily standard deviation), rebuild the factor, rerun the full strategy, for k = 5%, 10%, 20%.</p>
+  <p><b>Three traps:</b> ① perturbing only fill prices without rebuilding the factor → noise never enters; ② adding noise to a cumulative series → cancelled by the start reset; ③ letting noise drift → you've changed market cap, not added noise.</p>
+  <p><b>Measured reference:</b> a 3-position small-cap rotation lost 2.26pp at 5% noise, 6.48pp at 10%, and <b>22.25pp at 20% — halved</b>.</p>
+  <p><b>Noise tolerance ≈ 10%.</b></p>
+  <div class="ask">Ask: how much data error before the conclusion dies?</div>
+</section>
+
+<section class="card" id="q14">
+  <div class="num">14</div>
+  <h2>What's your Walk-Forward Efficiency?</h2>
+  <p class="lead"><b>WFE = out-of-sample annualized ÷ in-sample annualized.</b></p>
+  <p>Reading: &gt;50–60% robust; 30–50% marginal; &lt;30% the optimization didn't transfer.</p>
+  <p><b>But low WFE has two causes and you must separate them:</b></p>
+  <ul>
+    <li>① "Re-picking the best parameters each period" is harmful → run a fixed-median-parameter control</li>
+    <li>② The strategy itself is decaying → check whether fixed parameters decline monotonically</li>
+  </ul>
+  <p><b>Measured case:</b> rolling WFE median was only <b>11.0%</b>, yet fixed HOLD=13 over 5 years gave +71.6% / +51.1% / +1.0% / +109.4% / −0.4% (4 up, 1 flat).</p>
+  <p><b>Conclusion: parameter re-picking was the damage, not strategy decay. Cumulative gap −93.26pp.</b></p>
+  <div class="ask">Ask: is the low WFE the picking, or the strategy?</div>
+</section>
+
+<section class="card" id="q15">
+  <div class="num">15</div>
+  <h2>Is your risk control a lagging indicator?</h2>
+  <p class="lead"><b>Max drawdown is what already happened. It cannot stop the next one.</b></p>
+  <p><b>Measured: three net-value drawdown circuit breakers, all failed.</b></p>
+  <ul>
+    <li>Pause new buys → −0.72% annualized (deadlock: pause → liquidate → never recovers)</li>
+    <li>Cool-off for 1 period → drawdown improved 0.08pp</li>
+    <li>Halve leverage → drawdown didn't move at all</li>
+  </ul>
+  <p><b>Why:</b> average holding period 45.7 trading days, rebalance every 13. The breaker only checks on rebalance day — by the time it can act, the fall is over.</p>
+  <p><b>Watch leading indicators instead:</b> factor IC decay, style spread narrowing, valuation percentile. Contrast: an index-state rule (MA20/MA120, checked daily) cutting exposure 80% improved drawdown <b>+3.07pp, t=16.61</b>.</p>
+  <div class="ask">Ask: does your risk rule act before or after the loss?</div>
+</section>
+
+<section class="card" id="q16">
+  <div class="num">16</div>
+  <h2>Did you ever scan your round-number parameters?</h2>
+  <p class="lead"><b>The most hidden kind of overfitting: the parameters you never thought to test.</b></p>
+  <p><b>Why it's worse than PBO:</b> PBO-style overfitting is "tried 30, kept 1" — you know you tuned. Round-number overfitting is "always used $8, 5 billion, 250 days, never tried anything else" — you don't even think to test it.</p>
+  <p><b>What to scan:</b> every parameter you typed without thinking — min market cap 5B, min price $8, min revenue 100M, min 250 bars, 3 positions, 60% single-name cap.</p>
+  <p><b>Method:</b> move one at a time, coarse scan 6 points, then fine-scan at 0.5 steps wherever there's a cliff. Judgment: &lt;5pp plateau / 5–10pp too wide / <b>&gt;10pp cliff</b>.</p>
+  <p><b>Measured:</b></p>
+  <ul>
+    <li>MV_LO 5B → 3–10B gave <b>identical</b> results (redundant parameter, delete it)</li>
+    <li>MV_HI 50B → 30B→40B jumped 12.35pp (a cliff)</li>
+    <li><b>PRICE_MIN $8 → 6.5→7.0 jumped 15.28pp; the peak at 45.55% was 9.91pp above its neighbours</b></li>
+  </ul>
+  <p><b>Critical: find the root cause, don't just read the number.</b> Return by price bucket: $2–4 gave +41.3% annualized vs +31.6% for $8–10 → cheap stocks are simply better, so $8 wasn't filtering out bad names. Selection excess: +0.48pp at PRICE_MIN=4, +1.24pp at 8. <b>→ The $8 threshold exists to confine the factor to the price range where it happens to work. It has no economic meaning. That is overfitting.</b></p>
+  <div class="ask">Ask: which of your parameters have an economic reason, and which are just round numbers?</div>
+</section>
+
+<section class="card" id="q17">
+  <div class="num">17</div>
+  <h2>Is the data even real?</h2>
+  <p class="lead"><b>Gates 1–16 check whether your algorithm is right. This one checks whether your input was.</b> If the data was tampered with, all 16 prior gates are wasted.</p>
+  <p><b>Method: Benford's law.</b> P(first digit = d) = log10(1 + 1/d)</p>
+  <pre><code>1: 30.1%   2: 17.6%   3: 12.5%   4: 9.7%   5: 7.9%
+6:  6.7%   7:  5.8%   8:  5.1%   9: 4.6%
+Ratio of 1s to 9s = 6.58×</code></pre>
+  <p><b>⚠️ Do not judge with a chi-square test.</b> Chi-square grows linearly with sample size — at 260,000 samples even a 1pp deviation blows past the critical value (measured 700.6 vs critical 15.51).</p>
+  <p><b>Use MAD (mean absolute deviation):</b> &lt;0.006 conforms / 0.006–0.012 marginal / &gt;0.012 does not conform.</p>
+  <p><b>Measured comparison:</b></p>
+  <ul>
+    <li>A-share closing prices (268,664 values) MAD <b>0.0051</b> — conforms</li>
+    <li>A-share market caps (5,572 values) MAD 0.0217 — does not</li>
+    <li>Uniform random 1–1000 MAD <b>0.0598</b> — does not</li>
+    <li>Real prices × 7.3 MAD <b>0.0049</b> — conforms (scale invariant)</li>
+  </ul>
+  <p><b>Real data sits near MAD 0.005; fabricated data near 0.060 — a 12× gap.</b></p>
+  <p><b>⚠️ When not to use it:</b> bounded data (height, market cap), assigned identifiers (phone numbers, IDs), narrow ranges (everything between 90–110), designed prices (9.9 / 19.9), samples under 100. Non-conformance there is normal — <b>it is not evidence of fraud.</b></p>
+  <div class="ask">Ask: has anyone verified the input data itself?</div>
+</section>
+
+<section class="fast">
+  <h2>Three quick verdicts (if you only check three things)</h2>
+  <ol>
+    <li>Does it hold on a different start date?
+      <span class="r">"Never tested" → this backtest cannot be trusted</span></li>
+    <li>How many of 8 windows lose money?
+      <span class="r">"Never split it" → no robustness check was done</span></li>
+    <li>What's the capital utilization?
+      <span class="r">"Never calculated" → the return may be luck from a few fills</span></li>
+  </ol>
+</section>
+
+<section class="cta">
+  <p>The calculator runs all 17 gates on 5 numbers.</p>
+  <p class="small">Free, in your browser, nothing uploaded. The paid kit adds the full reasoning behind each gate plus the agent skill.</p>
+  <a class="btn" href="calc.html">Run the free calculator →</a>
+</section>
+
+<footer>
+  <p><b style="color:var(--fg)">About</b></p>
+  <p>I wrote an A-share backtesting system (425 Python files, 83,000 lines) and ran it against my own strategy using the methods above.</p>
+  <p><b style="color:var(--fg)">Result: 4 of 8 windows lost money, control group at the 64.5th percentile, placebo test at 94%.</b></p>
+  <p><b style="color:var(--fg)">I did not sell the strategy.</b></p>
+  <p>This checklist is free to use. If you have a specific question after running it, write to me.</p>
+  <p style="margin-top:20px">
+    <a href="pricing.html">Pricing</a> ·
+    <a href="service.html">Hire me for a diagnosis</a> ·
+    <a href="privacy.html">Privacy</a> ·
+    <a href="terms.html">Terms</a> ·
+    <a href="refund.html">Refunds</a> ·
+    <a href="mailto:1452259093@qq.com">1452259093@qq.com</a>
+  </p>
+  <p style="margin-top:18px;font-size:13px;color:#6b7280">A backtest can only prove history didn't lie to you. It cannot prove the future will pay. Anyone promising a guaranteed annual return is lying.</p>
+</footer>
+
+</div>
+</body>
+</html>

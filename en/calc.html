@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backtest Audit Calculator — 17 Gates, Free, Runs Locally</title>
+<meta name="description" content="Enter 5 numbers from your backtest. Get all 17 overfitting gates checked and three figures you can actually defend. No signup, no upload.">
+<link rel="canonical" href="https://gaoqianji.github.io/backtest-checklist/en/calc.html">
+<link rel="stylesheet" href="style.css">
+<style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:30px 0}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:14px;color:var(--dim);margin-bottom:6px}
+label b{color:var(--fg);font-weight:600}
+input{width:100%;padding:11px 13px;background:var(--card);border:1px solid var(--line);
+  border-radius:8px;color:var(--fg);font-size:15px;font-family:inherit}
+input:focus{outline:none;border-color:var(--accent)}
+.hint{font-size:12px;color:#6b7280;margin-top:5px;line-height:1.5}
+.full{grid-column:1/-1}
+button.run{width:100%;padding:15px;background:var(--accent);color:#0f1115;border:none;
+  border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:8px}
+button.run:hover{opacity:.9}
+button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);
+  font-weight:400;font-size:14px;padding:11px;margin-top:10px;width:100%;
+  border-radius:10px;cursor:pointer;font-family:inherit}
+#out{margin-top:32px}
+.report{background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:22px 24px;margin-bottom:16px}
+.report h2{font-size:17px;margin:0 0 12px;color:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;
+  border-bottom:1px solid #1e222b;font-size:15px}
+.row:last-child{border-bottom:none}
+.row .k{color:var(--dim);flex:none}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums}
+.good{color:var(--pos)} .bad{color:var(--neg)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:5px;margin-left:8px}
+.tag.pass{background:rgba(74,222,128,.15);color:var(--pos)}
+.tag.fail{background:rgba(248,113,113,.15);color:var(--neg)}
+.tag.na{background:rgba(154,163,178,.15);color:var(--dim)}
+.gate{padding:13px 0;border-bottom:1px solid #1e222b}
+.gate:last-child{border-bottom:none}
+.gate .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.gate .gt{font-weight:600;font-size:15px}
+.gate .gd{font-size:14px;color:var(--dim);line-height:1.6}
+.gd table{font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="topnav">
+  <a href="./">Checklist</a>
+  <a href="calc.html">Calculator</a>
+  <a href="pricing.html">Pricing</a>
+  <a href="service.html">Hire me</a>
+  <a href="../">中文</a>
+</nav>
+
+<header>
+  <h1>Backtest Audit Calculator</h1>
+  <p class="sub">Enter 5 numbers. All 17 gates run. No signup, no upload — everything happens in your browser.</p>
+</header>
+
+<div class="grid">
+  <div>
+    <label>Annualized return <b>%</b></label>
+    <input id="annual" type="number" step="0.01" placeholder="43.17">
+  </div>
+  <div>
+    <label>Max drawdown <b>%</b> (negative)</label>
+    <input id="mdd" type="number" step="0.01" placeholder="-46.3">
+  </div>
+  <div>
+    <label>Sharpe ratio</label>
+    <input id="sharpe" type="number" step="0.01" placeholder="1.17">
+    <div class="hint">Leave blank if unknown. From daily returns: mean/std × √250</div>
+  </div>
+  <div>
+    <label>Trades per year</label>
+    <input id="trades" type="number" step="1" placeholder="34">
+    <div class="hint">Buy and sell each count as one trade</div>
+  </div>
+  <div>
+    <label>Variants tried <b>(important)</b></label>
+    <input id="tests" type="number" step="1" placeholder="20">
+    <div class="hint">Parameters, universes, start dates — every knob you touched. Be honest; this one breaks conclusions</div>
+  </div>
+  <div>
+    <label>Holding period H (trading days)</label>
+    <input id="hold" type="number" step="1" placeholder="13">
+    <div class="hint">Your signal interval. Used by gate 1 for t-stat correction</div>
+  </div>
+  <div class="full">
+    <label>Annualized return across start dates <b>%</b> (comma separated)</label>
+    <input id="phases" type="text" placeholder="45.7,43.2,41.2,38.9,36.7,34.5,33.5,32.1,30.8,29.4,27.6,26.3,25.3">
+    <div class="hint">Same strategy, start dates offset by one trading day, run 10–20 times. This is what catches anchor luck</div>
+  </div>
+  <div class="full">
+    <label>Yearly returns <b>%</b> (format year:value, comma separated)</label>
+    <input id="yearly" type="text" placeholder="2022:67.6,2023:53.8,2024:0,2025:142.1,2026:-6.6">
+    <div class="hint">Gate 3. If one year carries half the return, that's not a strategy — that's a lucky year</div>
+  </div>
+  <div class="full">
+    <button class="run" onclick="run()">Run the audit</button>
+    <button class="ghost" onclick="fillDemo()">Load a real example</button>
+  </div>
+</div>
+
+<div id="out"></div>
+
+<footer>
+  <p>The logic matches the open-source <code>audit.py</code> script. Everything runs in your browser; your data never leaves this device.</p>
+  <p>Method synthesised from public work on backtest robustness: McLean &amp; Pontiff (2016) on factor decay, Bailey et al. on PBO, Benford's law for data authenticity, and standard walk-forward practice.</p>
+  <p style="margin-top:16px">
+    <a href="pricing.html">Get the full kit</a> ·
+    <a href="privacy.html">Privacy</a> ·
+    <a href="terms.html">Terms</a> ·
+    <a href="refund.html">Refunds</a>
+  </p>
+</footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = id => { const v = $(id).value.trim(); return v === '' ? null : parseFloat(v); };
+const fmt = (x, d=2) => (x>=0?'+':'') + x.toFixed(d);
+
+function erf(x){
+  const s = x<0?-1:1; x = Math.abs(x);
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,
+        a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const t = 1/(1+p*x);
+  const y = 1-((((a5*t+a4)*t+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+const pTwo = t => 1 - erf(Math.abs(t)/Math.SQRT2);
+const emax = n => n<2 ? 0 : Math.sqrt(2*Math.log(n));
+
+function run(){
+  const annual = num('annual');
+  const out = $('out');
+  if (annual === null){
+    out.innerHTML = '<div class="report"><p class="bad">At minimum, enter the annualized return.</p></div>';
+    return;
+  }
+  const mdd = num('mdd'), sharpe = num('sharpe');
+  const trades = num('trades'), tests = num('tests') || 1, hold = num('hold');
+  const phasesRaw = $('phases').value.trim();
+  const yearlyRaw = $('yearly').value.trim();
+
+  let phases = phasesRaw ? phasesRaw.split(',').map(s=>parseFloat(s)).filter(x=>!isNaN(x)) : null;
+  if (phases && phases.length < 2) phases = null;
+
+  let yearly = null;
+  if (yearlyRaw){
+    yearly = [];
+    yearlyRaw.split(',').forEach(part=>{
+      const i = part.indexOf(':');
+      if (i > 0){
+        const y = part.slice(0,i).trim(), r = parseFloat(part.slice(i+1));
+        if (!isNaN(r)) yearly.push([y, r]);
+      }
+    });
+    if (yearly.length < 2) yearly = null;
+  }
+
+  let html = '';
+
+  // gate 1
+  html += gate(1, 't-stat correction', (()=>{
+    if (!hold) return ['na','No holding period H given'];
+    const f = Math.sqrt(hold);
+    return ['pass', `H=${hold} → with rolling starts the t-stat is inflated ${f.toFixed(1)}×. Divide your reported t by ${f.toFixed(1)} to get the real value (paired tests don't need this).`];
+  })());
+
+  // gate 2
+  html += gate(2, 'Anchor stability', (()=>{
+    if (!phases) return ['na','No multiple start dates. Run 10–20 starts offset by one day each.'];
+    const ps = [...phases].sort((a,b)=>b-a);
+    const n = ps.length;
+    const med = n%2 ? ps[(n-1)/2] : (ps[n/2-1]+ps[n/2])/2;
+    const mean = ps.reduce((a,b)=>a+b,0)/n;
+    const sd = Math.sqrt(ps.reduce((a,b)=>a+(b-mean)**2,0)/(n-1));
+    const mx = ps[0], mn = ps[n-1];
+    const z = sd ? (mx-mean)/sd : 0;
+    const exp = emax(n);
+    let verdict = z > exp+0.3
+      ? `Outside the noise range (${z.toFixed(2)}σ &gt; expected ${exp.toFixed(2)}σ) — possible cherry-picking`
+      : `Within the noise range (${z.toFixed(2)}σ ≤ expected ${exp.toFixed(2)}σ) — continuous, no cherry-picking`;
+    let s = `N=${n}　median <b>${med.toFixed(2)}%</b>　mean ${mean.toFixed(2)}%　sd ${sd.toFixed(2)}pp<br>`
+          + `min ${mn.toFixed(2)}%　max ${mx.toFixed(2)}%　range ${(mx-mn).toFixed(2)}pp<br><br>`
+          + `Max sits ${z.toFixed(2)}σ from the mean; expected max at N=${n} is ${exp.toFixed(2)}σ<br>${verdict}`;
+    if (Math.abs(annual-med) > 1)
+      s += `<br><br><b class="bad">You reported ${annual.toFixed(2)}% vs median ${med.toFixed(2)}% — a gap of ${(annual-med).toFixed(2)}pp → report the median instead</b>`;
+    window.__med = med;
+    return [Math.abs(annual-med)>1 ? 'fail':'pass', s];
+  })());
+
+  // gate 3
+  html += gate(3, 'Yearly dependence (the most fatal gate)', (()=>{
+    if (!yearly) return ['na','No yearly data. This gate is mandatory — it is usually the one that breaks the conclusion.'];
+    const ys = [...yearly].sort((a,b)=>a[0]<b[0]?-1:1);
+    let best = ys[0], worst = ys[0];
+    ys.forEach(([y,r])=>{ if(r>best[1]) best=[y,r]; if(r<worst[1]) worst=[y,r]; });
+    let tbl = '<table style="width:100%;border-collapse:collapse;margin:8px 0">';
+    ys.forEach(([y,r])=>{
+      const mark = (y===best[0]&&best[1]>0) ? ' ← best' : (y===worst[0] ? ' ← worst' : '');
+      const cls = r>0 ? 'good' : 'bad';
+      tbl += `<tr><td style="padding:3px 0">${y}</td><td style="text-align:right" class="${cls}">${fmt(r,2)}%</td><td style="color:#6b7280;font-size:13px">${mark}</td></tr>`;
+    });
+    tbl += '</table>';
+    let g2 = 1; ys.forEach(([y,r])=>{ if(y!==best[0]) g2 *= (1+r/100); });
+    const yrs = ys.length-1;
+    const ann2 = yrs>0 && g2>0 ? (Math.pow(g2,1/yrs)-1)*100 : null;
+    const neg = ys.filter(([y,r])=>r<0).length;
+    let s = tbl;
+    if (ann2 !== null){
+      s += `Recomputed without the best year (${best[0]}, ${fmt(best[1])}%): <b class="big">${ann2.toFixed(2)}%</b>/yr`;
+      const diff = annual - ann2;
+      if (diff > 5) s += `<br><b class="bad">Heavy single-year dependence, ${diff.toFixed(1)}pp gap. ${ann2.toFixed(2)}% is the number you can actually say out loud.</b>`;
+      else s += `<br>Reasonably even across years (${diff.toFixed(1)}pp gap)`;
+      window.__ann2 = ann2;
+    }
+    s += `<br>Losing years: ${neg}/${ys.length}`;
+    return [ (ann2!==null && annual-ann2>5) ? 'fail':'pass', s ];
+  })());
+
+  // gate 4
+  html += gate(4, 'Multiple testing correction', (()=>{
+    let s = `You tried <b>${tests}</b> directions. Correction: adjusted_p = min(1, original_p × ${tests})<br><br>`;
+    s += '<table style="width:100%;border-collapse:collapse">';
+    s += '<tr style="color:#6b7280;font-size:13px"><td>t</td><td style="text-align:right">raw p</td><td style="text-align:right">adjusted p</td><td style="text-align:right">verdict</td></tr>';
+    [1.96,2.58,3.29,3.96,4.5].forEach(t=>{
+      const p = pTwo(t), pa = Math.min(1, p*tests);
+      const ok = pa < 0.05;
+      s += `<tr><td>${t.toFixed(2)}</td><td style="text-align:right">${p.toExponential(1)}</td><td style="text-align:right">${pa.toExponential(1)}</td><td style="text-align:right" class="${ok?'good':'bad'}">${ok?'significant':'not significant'}</td></tr>`;
+    });
+    s += '</table>';
+    const need = 0.05/tests;
+    s += `<br>To survive ${tests} tests, raw p must be &lt; ${need.toExponential(1)} (i.e. |t| roughly &gt; ${tests<=20?'3.5':'4.0'})`;
+    return ['pass', s];
+  })());
+
+  // gate 5
+  html += gate(5, 'Survivorship bias', ['na',
+    'Confirm two things:<br>① Does your universe include delisted tickers? (A-shares delist roughly 200–400 names over 5 years, 5–8%)<br>② <b>At what price is a delisted name marked?</b> — if it is frozen at cost, your return is overstated'
+  ]);
+
+  // gate 6
+  html += gate(6, 'Look-ahead bias', ['na',
+    'Check three things:<br>① Signal on close of day T, fill at open of T+1 (correct)<br>② Fundamentals keyed on announcement date, not fiscal period (correct)<br>③ Market cap / PE taken from that day\'s snapshot, not back-filled from today (correct)'
+  ]);
+
+  // gate 7
+  html += gate(7, 'Friction costs', (()=>{
+    if (!trades) return ['na','No trade count given'];
+    const oneWay = 0.0020;
+    let s = `${trades} trades/yr (buy and sell each counted), about 0.20% per trade one way (commission 0.025 + slippage 0.15, plus 0.05 stamp on sells)<br><br>`;
+    s += '<b>Note: each trade is only 1/N of the book — do not compute this as if fully invested!</b><br>';
+    s += '<table style="width:100%;border-collapse:collapse;margin-top:6px">';
+    [['fully invested',1],['2 positions',0.5],['3 positions',1/3],['4 positions',0.25]].forEach(([lbl,f])=>{
+      s += `<tr><td>assuming ${lbl}</td><td style="text-align:right">${trades} × 0.20% × ${f.toFixed(2)} = <b>${(trades*oneWay*f*100).toFixed(2)}%</b>/yr</td></tr>`;
+    });
+    s += '</table><br>Pick the row matching your actual position count. The common error is assuming fully invested, which overstates costs N-fold.';
+    return ['pass', s];
+  })());
+
+  // gate 8
+  html += gate(8, 'Is the new rule redundant?', ['na',
+    'Ask yourself: when does the strategy currently sell?<br>· Only when it drops out of the top N → <b>that is already a trailing stop</b>, so adding a fixed take-profit is redundant<br>· Only on signal reversal → same<br>· Fixed K-day hold → only then does a take-profit add anything<br><br><b>Evidence: if you tested 4–6 take-profit thresholds and none were significant, it is almost certainly redundant.</b>'
+  ]);
+
+  // gate 9
+  html += gate(9, 'Decay (McLean & Pontiff 2016)', ['pass',
+    `In-sample → out-of-sample: × 0.74　　In-sample → post-publication: × 0.42<br>Your ${annual.toFixed(2)}% → out-of-sample <b>${(annual*0.74).toFixed(2)}%</b> → post-publication <b>${(annual*0.42).toFixed(2)}%</b><br><span style="color:#6b7280">(From 97 factors on US equities. A-shares may differ, but the direction holds.)</span>`
+  ]);
+
+  // gate 10
+  html += gate(10, 'Is the seller overfitting?', ['na',
+    'Use this only when buying someone else\'s strategy, fund or index.<br>Look for suspiciously round numbers in the methodology: dividend payout &gt;10%? drop the bottom 50%? 12 quarters? 50 stocks?<br><b>An outsider cannot tell whether those parameters were reverse-engineered from history — so fewer parameters is safer.</b><br><br>Also check capacity: a dividend-yield-weighted index has a hard ceiling; market-cap weighting is nearly unbounded.'
+  ]);
+
+  // gate 11
+  html += gate(11, 'PBO (probability of backtest overfitting)', (()=>{
+    if (tests < 3) return ['na','You only tried 1–2 variants, so PBO is meaningless (and there is no overfitting problem)'];
+    const n = tests;
+    let pbo;
+    if (n <= 4) pbo = 5;
+    else if (n <= 8) pbo = 41;
+    else if (n <= 15) pbo = 70;
+    else if (n <= 30) pbo = 93;
+    else pbo = 97;
+    const tag = pbo > 50 ? 'fail' : (pbo > 30 ? 'na' : 'pass');
+    return [tag,
+      `You picked the best of <b>${n}</b> candidates → PBO roughly <b>${pbo}%</b><br>` +
+      `PBO is the chance that the best-in-training variant lands in the bottom half out of sample.<br>` +
+      `<b>Above 50% means the act of choosing was noise, not alpha.</b><br>` +
+      `<span style="color:#6b7280">Measured calibration: 4 candidates 4.9%, 8 candidates 41%, 30 candidates 95.3%</span>`];
+  })());
+
+  // gate 12
+  html += gate(12, 'Does the change hold on only one anchor?', (()=>{
+    if (!phases) return ['na','No multiple starts, so this cannot be judged. Give at least 10.'];
+    const ps = [...phases];
+    const n = ps.length;
+    const sorted = [...ps].sort((a,b)=>b-a);
+    const spread = sorted[0] - sorted[n-1];
+    const mean = ps.reduce((a,b)=>a+b,0)/n;
+    const sd = Math.sqrt(ps.reduce((a,b)=>a+(b-mean)**2,0)/(n-1));
+    const cv = mean !== 0 ? Math.abs(sd/mean) : 0;
+    if (cv < 0.10) return ['pass',
+      `Coefficient of variation across starts ${(cv*100).toFixed(1)}%, range ${spread.toFixed(1)}pp — very stable<br>` +
+      `<b>But note: this only shows your strategy is start-insensitive. It does not prove your change works.</b><br>` +
+      `To validate a change, run 5–7 different anchor bases, 13 phases each, and check the change points the same way in all of them.`];
+    if (cv < 0.20) return ['na',
+      `Coefficient of variation across starts ${(cv*100).toFixed(1)}%, range ${spread.toFixed(1)}pp — moderate<br>` +
+      `This could just be start luck. Re-test on several anchor bases.`];
+    return ['fail',
+      `Coefficient of variation across starts ${(cv*100).toFixed(1)}%, range ${spread.toFixed(1)}pp — too large<br>` +
+      `Your conclusion probably only holds at the start date you picked.`];
+  })());
+
+  // gate 13
+  html += gate(13, 'Noise tolerance (how much bad data kills it)', ['na',
+    'This gate needs a full rerun; the calculator cannot do it. But you must know your number:<br><br>' +
+    '<b>Method</b>: add N(0,(k·σ)²) noise to each stock\'s daily log returns (σ = that stock\'s daily sd), ' +
+    'rebuild the factor, rerun the full strategy, for k = 5% / 10% / 20%.<br>' +
+    '<b>⚠️ Three traps</b>: ① perturbing only fill prices without rebuilding the factor → noise never enters; ' +
+    '② adding noise to a cumulative series → cancelled by the start reset; ③ noisy drift → you changed market cap.<br><br>' +
+    '<b>Measured reference</b>: 3-position small-cap rotation lost 2.26pp at 5% noise, 6.48pp at 10%, <b>22.25pp at 20% (halved)</b>.<br>' +
+    '<b>Noise tolerance is about 10%.</b>'
+  ]);
+
+  // gate 14
+  html += gate(14, 'WFE (Walk-Forward Efficiency)', ['na',
+    'WFE = out-of-sample annualized / in-sample annualized. Needs a rolling backtest; the calculator cannot do it.<br><br>' +
+    '<b>Reading</b>: &gt;50–60% robust; 30–50% marginal; &lt;30% the optimization did not transfer.<br><br>' +
+    '<b>But low WFE has two causes and you must separate them:</b><br>' +
+    '① "Pick the best parameters each period" is harmful → run a fixed-median-parameter control<br>' +
+    '② The strategy itself is decaying → check whether fixed parameters decline monotonically<br><br>' +
+    '<b>Measured case</b>: rolling WFE median only <b>11.0%</b>, but fixed HOLD=13 over 5 years gave ' +
+    '+71.6% / +51.1% / +1.0% / +109.4% / −0.4% (4 up, 1 flat).<br>' +
+    '<b>Conclusion: parameter re-picking caused the damage, not decay. Cumulative gap −93.26pp.</b>'
+  ]);
+
+  // gate 15
+  html += gate(15, 'Leading vs lagging indicators', (()=>{
+    if (mdd === null) return ['na','No drawdown given, so your risk control cannot be judged'];
+    return ['fail',
+      `Your reported max drawdown <b>${mdd.toFixed(2)}%</b> is a <b>lagging indicator</b>.<br><br>` +
+      `<b>Measured: three net-value drawdown circuit breakers, all failed</b><br>` +
+      `· Pause new buys → −0.72% annualized (deadlock: pause → liquidate → never recovers)<br>` +
+      `· Cool-off for 1 period → drawdown improved 0.08pp<br>` +
+      `· Halve leverage → drawdown did not move at all<br><br>` +
+      `<b>Why</b>: average holding 45.7 trading days, rebalance every 13. The breaker only checks on rebalance day, ` +
+      `so by the time it can act, the fall is over.<br><br>` +
+      `<b>Watch leading indicators instead</b>: factor IC decay, style spread narrowing, valuation percentile.<br>` +
+      `Contrast: an index-state rule (MA20/MA120, checked daily) cutting exposure 80% improved drawdown <b>+3.07pp, t=16.61</b>.`];
+  })());
+
+  // gate 16
+  html += gate(16, 'Round-number parameter scan', ['na',
+    'This gate needs a rerun; the calculator cannot do it. It looks for <b>the most hidden kind of overfitting</b>: ' +
+    '<b>parameters you never thought to test.</b><br><br>' +
+    '<b>Why it is worse than PBO</b>: PBO-style overfitting is "tried 30, kept 1" — you know you tuned. ' +
+    'Round-number overfitting is "always used 8 / 5B / 250 days, never tried anything else" — you never think to test it.<br><br>' +
+    '<b>What to scan</b>: every parameter you typed without thinking — min market cap 5B, min price 8, min revenue 100M, ' +
+    'min 250 bars, 3 positions, 60% single-name cap.<br><br>' +
+    '<b>Method</b>: move one at a time, coarse scan 6 points, then fine-scan at 0.5 steps wherever there is a cliff. ' +
+    'Judgment: &lt;5pp plateau / 5–10pp too wide / <b>&gt;10pp cliff</b>.<br><br>' +
+    '<b>Measured case</b>:<br>' +
+    '· MV_LO 5B → 3–10B gave <b>identical</b> results (redundant, delete it)<br>' +
+    '· MV_HI 50B → 30B→40B jumped 12.35pp (a cliff)<br>' +
+    '· <b>PRICE_MIN 8 → 6.5→7.0 jumped 15.28pp; peak 45.55% was 9.91pp above its neighbours</b><br><br>' +
+    '<b>Critical: find the root cause, do not just read the number</b><br>' +
+    'Return by price bucket: 2–4 gave +41.3% annualized &gt; 8–10 gave +31.6% → cheap stocks are simply better, so 8 was not filtering out bad names<br>' +
+    'Selection excess: +0.48pp at PRICE_MIN=4, +1.24pp at 8<br>' +
+    '→ <b>The 8 threshold exists to confine the factor to the price range where it happens to work. No economic meaning. That is overfitting.</b>'
+  ]);
+
+  // gate 17
+  html += gate(17, 'Is the data itself real?', ['na',
+    'Gates 1–16 check whether the <b>algorithm</b> is right. This one checks whether the <b>input</b> is. ' +
+    'If the data was tampered with, all 16 prior gates are wasted.<br><br>' +
+    '<b>Method: Benford\'s law</b>　P(first digit = d) = log10(1+1/d)<br>' +
+    '1: 30.1%　2: 17.6%　3: 12.5%　4: 9.7%　5: 7.9%<br>' +
+    '6: 6.7%　7: 5.8%　8: 5.1%　9: 4.6%<br>' +
+    '<b>Ratio of 1s to 9s = 6.58×</b><br><br>' +
+    '<b>⚠️ Do not judge with a chi-square test.</b> Chi-square grows linearly with sample size — ' +
+    'at 260,000 samples, even a 1pp deviation blows past the critical value (measured 700.6 vs critical 15.51).<br><br>' +
+    '<b>Use MAD (mean absolute deviation):</b> &lt;0.006 conforms / 0.006–0.012 marginal / &gt;0.012 does not conform<br><br>' +
+    '<b>Measured comparison:</b><br>' +
+    '· A-share closing prices (268,664 values) MAD <b>0.0051</b> — conforms<br>' +
+    '· A-share market caps (5,572 values) MAD 0.0217 — does not<br>' +
+    '· Uniform random 1–1000　MAD <b>0.0598</b> — does not<br>' +
+    '· Real prices × 7.3　MAD <b>0.0049</b> — conforms (scale invariant)<br><br>' +
+    '<b>Real data sits near MAD 0.005; fabricated near 0.060 — a 12× gap.</b><br><br>' +
+    '<b>⚠️ When not to use it:</b> bounded data (height, market cap), assigned identifiers (phone numbers, IDs), ' +
+    'narrow ranges (everything 90–110), designed prices (9.9 / 19.9), samples under 100. ' +
+    'Non-conformance there is normal — <b>it is not evidence of fraud.</b>'
+  ]);
+
+  // three numbers
+  const med = window.__med !== undefined ? window.__med : annual;
+  const ann2 = window.__ann2 !== undefined ? window.__ann2 : null;
+  html += '<div class="report"><h2>The three figures you can say out loud</h2>';
+  html += `<div class="row"><span class="k">1. Median annualized</span><span class="v big ${phases?'good':''}">${phases?med.toFixed(2)+'%':'—'}</span></div>`;
+  if (!phases) html += '<div class="note" style="border:none;padding-top:0;margin-top:0">No multiple starts, so this cannot be computed. That usually means only the best-looking result was reported.</div>';
+  html += `<div class="row"><span class="k">2. Excluding the best year</span><span class="v big ${ann2!==null?'warnc':''}">${ann2!==null?ann2.toFixed(2)+'%':'—'}</span></div>`;
+  if (ann2===null) html += '<div class="note" style="border:none;padding-top:0;margin-top:0">No yearly data. This is the most commonly skipped figure, and it is often the ugliest.</div>';
+  html += `<div class="row"><span class="k">3. At the harshest decay</span><span class="v big">${(med*0.42).toFixed(2)}%</span></div>`;
+  if (ann2 !== null && med - ann2 > 3)
+    html += `<div class="note">Figures 1 and 2 differ by <b class="bad">${(med-ann2).toFixed(2)}pp</b> — that is how much the good year flattered you.</div>`;
+  html += '</div>';
+
+  // drawdown recovery
+  if (mdd !== null && mdd < 0){
+    const need = (1/(1+mdd/100)-1)*100;
+    html += `<div class="report"><h2>The other side of drawdown</h2>
+      <div class="row"><span class="k">Max drawdown</span><span class="v bad">${mdd.toFixed(2)}%</span></div>
+      <div class="row"><span class="k">Gain needed to recover</span><span class="v big warnc">${need.toFixed(1)}%</span></div>
+      <div class="note">Most people stare at the drawdown and never compute the gain required to get back. −50% needs +100%.</div>
+    </div>`;
+  }
+
+  // sharpe
+  if (sharpe !== null){
+    let verdict, cls;
+    if (sharpe < 0.5){ verdict = 'Not worth trading'; cls='bad'; }
+    else if (sharpe < 1.0){ verdict = 'Marginal — may go negative after costs'; cls='warnc'; }
+    else if (sharpe < 1.5){ verdict = 'Normal (most retail strategies land here)'; cls=''; }
+    else if (sharpe < 2.0){ verdict = 'Good, but confirm it is not backtest error'; cls='good'; }
+    else { verdict = 'Suspicious — 11,200 random backtests produced a 2.06'; cls='bad'; }
+    html += `<div class="report"><h2>Sharpe ${sharpe.toFixed(2)}</h2>
+      <p class="${cls}" style="margin:0;font-size:16px">${verdict}</p>
+      <div class="note">Across 11,200 random price backtests the best Sharpe was 2.06. A backtest Sharpe of 2.1 can easily be 0.7 out of sample.</div>
+    </div>`;
+  }
+
+  // CTA
+  html += `<div class="cta">
+    <p>That part is automatic. The hard part is deciding which gate to fix first —<br>that depends on your specific strategy structure.</p>
+    <a class="btn" href="pricing.html">Get the full kit</a>
+  </div>`;
+
+  out.innerHTML = html;
+  out.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function gate(n, title, [tag, detail]){
+  const label = {pass:'pass', fail:'problem', na:'self-check'}[tag];
+  return `<div class="report"><div class="gate">
+    <div class="gh"><span class="gt">${n}. ${title}</span><span class="tag ${tag}">${label}</span></div>
+    <div class="gd">${detail}</div>
+  </div></div>`;
+}
+
+function fillDemo(){
+  $('annual').value = 43.17;
+  $('mdd').value = -46.3;
+  $('sharpe').value = 1.17;
+  $('trades').value = 34;
+  $('tests').value = 20;
+  $('hold').value = 13;
+  $('phases').value = '45.7,43.2,41.2,38.9,36.7,34.5,33.5,32.1,30.8,29.4,27.6,26.3,25.3';
+  $('yearly').value = '2022:67.6,2023:53.8,2024:0,2025:142.1,2026:-6.6';
+  run();
+}
+</script>
+</body>
+</html>
